@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "dotenv": "^17.4.1"
+  },
+  "scripts": {
+    "deploy:all": "node scripts/deploy_all.js",
+    "refresh": "truffle migrate --network node1 --reset && node update_env.js"
+  }
+}

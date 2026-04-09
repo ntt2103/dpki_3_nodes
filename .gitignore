@@ -1,0 +1,23 @@
+# === Môi trường lập trình (Node & Python) ===
+node_modules/
+venv/
+.env
+package-lock.json
+
+# === Kết quả biên dịch (Build artifacts) ===
+build/
+
+# === Chứng chỉ & Bảo mật (Security) ===
+*.pem
+*.crt
+*.key
+*.p12
+
+# === Docker & Hệ điều hành ===
+.docker/
+.DS_Store
+Thumbs.db
+
+# === Truffle & Logs ===
+.truffle/
+*.log

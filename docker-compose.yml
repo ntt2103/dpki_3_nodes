@@ -1,0 +1,21 @@
+services:
+  # Node thứ nhất
+  node1:
+    build: ./ganache
+    container_name: dpki-node-1
+    ports:
+      - "8545:8545" # Cổng RPC 1
+
+  # Node thứ hai
+  node2:
+    build: ./ganache
+    container_name: dpki-node-2
+    ports:
+      - "8546:8545" # Cổng RPC 2
+
+  # Node thứ ba
+  node3:
+    build: ./ganache
+    container_name: dpki-node-3
+    ports:
+      - "8547:8545" # Cổng RPC 3

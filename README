@@ -1,0 +1,108 @@
+
+# Decentralized PKI (DPKI) - Hệ Thống Quản Trị Định Danh Phi Tập Trung
+
+Dự án triển khai hệ thống quản lý chứng chỉ số **X.509 v3** dựa trên công nghệ **Blockchain**. Hệ thống thay thế mô hình CA truyền thống bằng sổ cái phân tán, đảm bảo tính toàn vẹn và khả năng thu hồi (Revoke) tức thì mà không cần tổ chức trung gian.
+
+---
+
+##  Kiến Trúc Hệ Thống (Architecture)
+
+* **Chuẩn Định Danh:** X.509 v3 (Tạo bằng thư viện `node-forge`).
+* **Mạng Blockchain:** 3 Node chạy độc lập trên **Docker Containers**.
+* **Cơ Chế Đồng Thuận:** **Proof of Authority (PoA)**.
+* **Smart Contract:** Ngôn ngữ Solidity, quản lý trạng thái chứng chỉ: `NotFound`, `Valid`, `Revoked`.
+* **Giao Diện Điều Khiển:** Web Dashboard tích hợp Ethers.js kết nối đa Node qua RPC.
+
+---
+
+## Hướng Dẫn Cài Đặt (Setup Guide)
+
+### 1. Yêu cầu hệ thống
+* **Node.js v18+** & **npm**
+* **Docker** & **Docker Compose**
+* **Python 3.x** (để quản lý môi trường ảo)
+
+### 2. Cài đặt thư viện (Cực kỳ quan trọng)
+Cần thực hiện `npm install` tại **3 vị trí** để đảm bảo đầy đủ module cho từng thành phần:
+
+```powershell
+# [1] Tại thư mục gốc (DPKI_3_node)
+npm install
+python -m venv venv
+.\venv\Scripts\activate
+pip install -r requirements.txt
+
+# [2] Tại thư mục test_network
+cd test_network
+npm install
+cd ..
+
+# [3] Tại thư mục client
+cd client
+npm install
+cd ..
+```
+
+### 3. Cấu hình ban đầu
+Tạo file `.env` tại thư mục gốc để hệ thống tự động lưu địa chỉ Contract:
+```powershell
+echo CONTRACT_ADDRESS=0x0 > .env
+```
+
+### 4. Khởi động mạng lưới & Triển khai (One-Click)
+Thực hiện chuỗi lệnh sau để làm sạch và khởi động lại toàn bộ hệ thống:
+
+```powershell
+# 1. Khởi động 3 Node Ganache qua Docker
+docker-compose up -d
+
+# 2. Deploy Contract lên các Node
+npx truffle migrate --network node1 --reset
+npx truffle migrate --network node2 --reset
+npx truffle migrate --network node3 --reset
+
+# 3. Chạy Script tự động cập nhật địa chỉ vào .env và index.html
+npm run refresh
+```
+
+---
+
+## Hướng dẫn Kiểm tra & Sử dụng
+
+### A. Sử dụng Script Kiểm tra (Chỉ dùng để TEST)
+Trong dự án có các file script (.js) dùng để kiểm tra tính năng độc lập qua Terminal. **Lưu ý:** Các file này chỉ phục vụ mục đích kiểm tra kỹ thuật (testing), không phải giao diện chính cho người dùng.
+
+* **Thư mục `test_network/`**:
+    * `check_nodes.js, get_account.js`: Kiểm tra trạng thái kết nối và sự đồng bộ block của 3 node.
+* **Thư mục `client/`**:
+    * `1_register.js`, `2_verify.js`, `3_revoke.js`: Mô phỏng các giai đoạn qua dòng lệnh.
+    * *Lưu ý:* Khi chạy các file này, kết quả sẽ in ra Terminal và không ảnh hưởng đến hiển thị trên Web.
+
+### B. Chạy Demo Dashboard (Giao diện chính)
+Đây là phần quan trọng nhất để trình diễn quy trình nghiệp vụ cho người dùng cuối:
+```powershell
+cd client
+npx serve .
+```
+Truy cập: `http://localhost:3000` và thực hiện luồng **4 bước động**:
+1.  **Nút 1: Định danh:** Tạo chứng chỉ RSA/X.509 Offline.
+2.  **Nút 2: Ghi Sổ cái:** Đẩy Hash lên Blockchain Node 1.
+3.  **Nút 3: B Xác thực:** Truy vấn từ Node 2 để nhận dữ liệu Payload.
+4.  **Nút 4: Thu hồi:** Hủy chứng chỉ (Dashboard sẽ đóng dấu **REVOKED** động).
+
+---
+
+## Quản lý Bảo mật (.gitignore)
+Dự án tự động bỏ qua các file sau khi đẩy lên Git:
+* `node_modules/`, `venv/`: Thư viện phụ thuộc.
+* `.env`: Địa chỉ Contract của môi trường local.
+* `build/`: Kết quả biên dịch của Truffle.
+* `*.pem`: Chứng chỉ tạm thời sinh ra khi chạy test.
+
+---
+
+## Xử lý lỗi thường gặp (Troubleshooting)
+
+* **Lỗi NOT FOUND ở Node 2:** Đảm bảo bạn đã chạy `migrate` cho cả 3 network hoặc sử dụng cơ chế Failover Sync tích hợp sẵn trên Dashboard.
+* **Lỗi Revert EVM:** Xảy ra nếu bạn thực hiện sai trình tự (ví dụ: Thu hồi một chứng chỉ chưa từng tồn tại). Hãy thực hiện theo thứ tự 1 -> 2 -> 3 -> 4.
+* **Module Not Found:** Kiểm tra lại xem bạn đã chạy `npm install` ở cả 3 thư mục như hướng dẫn ở Bước 2 chưa.
